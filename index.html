@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FUNKINCHART 2021 - FNF Chart &amp; Modchart Video Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="fc-app">
+    <!-- Classic 2021 FNF Top Header Bar -->
+    <header class="fc-topbar">
+      <div class="fc-brand">
+        <div class="fc-title">FUNKINCHART 2021</div>
+        <div class="fc-subtitle" id="topbar-subtitle">FRESH BEAT | 120 BPM | PSYCH</div>
+      </div>
+      <div class="fc-topbar-actions">
+        <button type="button" id="btn-open-changelog" class="fc-btn fc-btn-outline" title="View FunkinChart v0.10 Changelog">v0.10</button>
+        <button type="button" id="btn-open-account" class="fc-btn fc-btn-cyan" title="Guest Mode, Sign Up (Random Code), or Log In with Code">Guest</button>
+        <label class="fc-btn fc-btn-outline" for="input-import-json" title="Import Chart JSON (Psych, V-Slice, P-Slice, Codename, Kade, Forever, Nightmare)">
+          <span>Import .json</span>
+        </label>
+        <input type="file" id="input-import-json" accept=".json,application/json,text/plain" hidden>
+        <button type="button" id="btn-top-export" class="fc-btn fc-btn-magenta">
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="fc-main">
+      <!-- Left Column: Transparent Stage Preview + Transport Bar -->
+      <section class="fc-stage-col" aria-label="Stage Preview and Transport">
+        <div class="fc-stage-card" id="stage-card">
+          <canvas id="stage-canvas" width="1280" height="720" aria-label="FNF Transparent Chart Preview"></canvas>
+          <div class="fc-stage-hud">
+            <span class="fc-badge fc-badge-cyan" id="hud-bpm">120 BPM | x2.4</span>
+            <span class="fc-badge fc-badge-magenta" id="hud-skin" hidden>CUSTOM SKIN</span>
+            <span class="fc-badge fc-badge-yellow" id="hud-alpha">ALPHA BG</span>
+          </div>
+          <div class="fc-stage-footer">
+            <span id="hud-characters">BF vs DAD</span>
+            <span id="hud-counts">Notes: 0 | Mods: 0</span>
+          </div>
+        </div>
+
+        <div class="fc-transport-card">
+          <div class="fc-transport-row">
+            <div class="fc-transport-left">
+              <button type="button" id="btn-play-pause" class="fc-icon-btn fc-cyan-text" title="Play / Pause (Space)">PLAY</button>
+              <button type="button" id="btn-stop" class="fc-icon-btn" title="Stop and Rewind">STOP</button>
+              <span class="fc-time-readout" id="transport-readout">ST 000 | BT 00 | 0.0s</span>
+            </div>
+            <div class="fc-chip-row">
+              <button type="button" id="chip-downscroll" class="fc-chip" aria-pressed="false">Downscroll</button>
+              <button type="button" id="chip-middlescroll" class="fc-chip" aria-pressed="false">Middlescroll</button>
+              <button type="button" id="chip-healthbar" class="fc-chip fc-chip-active-magenta" aria-pressed="true">HP Bar</button>
+              <button type="button" id="chip-splashes" class="fc-chip fc-chip-active" aria-pressed="true">Splash</button>
+              <button type="button" id="chip-alpha-grid" class="fc-chip fc-chip-active-magenta" aria-pressed="true">Alpha Grid</button>
+            </div>
+          </div>
+          <input type="range" id="playback-scrubber" min="0" max="8000" value="0" step="10" class="fc-slider" aria-label="Chart timeline scrubber">
+        </div>
+      </section>
+
+      <!-- Right Column: Tabbed 2021 ChartingState Workspace -->
+      <section class="fc-workspace-col" aria-label="Charting Workspace">
+        <nav class="fc-tabs" role="tablist" aria-label="Workspace Tabs">
+          <button type="button" class="fc-tab active" data-tab="grid" role="tab" aria-selected="true">Grid</button>
+          <button type="button" class="fc-tab" data-tab="modchart" role="tab" aria-selected="false">Modchart</button>
+          <button type="button" class="fc-tab" data-tab="events" role="tab" aria-selected="false">Events</button>
+          <button type="button" class="fc-tab" data-tab="windows" role="tab" aria-selected="false">Windows</button>
+          <button type="button" class="fc-tab" data-tab="noteskin" role="tab" aria-selected="false">Noteskin</button>
+          <button type="button" class="fc-tab" data-tab="section" role="tab" aria-selected="false">Section</button>
+          <button type="button" class="fc-tab" data-tab="song" role="tab" aria-selected="false">Song</button>
+          <button type="button" class="fc-tab" data-tab="export" role="tab" aria-selected="false">Export</button>
+        </nav>
+
+        <div class="fc-tab-body">
+          <!-- TAB 1: GRID -->
+          <div id="panel-grid" class="fc-panel active">
+            <div class="fc-toolbar">
+              <div class="fc-section-nav">
+                <button type="button" id="btn-prev-sec" class="fc-btn-sm">&lt;</button>
+                <span id="grid-sec-label" class="fc-sec-badge">SEC 0 (OPP)</span>
+                <button type="button" id="btn-next-sec" class="fc-btn-sm">&gt;</button>
+                <button type="button" id="btn-add-sec-grid" class="fc-btn-sm fc-btn-cyan">+Sec</button>
+              </div>
+              <div class="fc-chip-row" id="note-type-chips">
+                <button type="button" class="fc-chip fc-chip-active" data-notetype="">Normal</button>
+                <button type="button" class="fc-chip" data-notetype="Alt Animation">Alt Anim</button>
+                <button type="button" class="fc-chip" data-notetype="Hurt Note">Hurt Note</button>
+                <button type="button" class="fc-chip" data-notetype="No Animation">No Anim</button>
+                <button type="button" class="fc-chip" data-notetype="GF Sing">GF Sing</button>
+              </div>
+            </div>
+
+            <div id="selected-note-bar" class="fc-selected-bar" hidden>
+              <span id="selected-note-info">Selected Note: Lane 4 | Sustain: 0ms</span>
+              <div class="fc-btn-group">
+                <button type="button" id="btn-sus-minus" class="fc-btn-sm">-Sus</button>
+                <button type="button" id="btn-sus-plus" class="fc-btn-sm">+Sus</button>
+                <button type="button" id="btn-del-note" class="fc-btn-sm fc-btn-danger">Delete</button>
+              </div>
+            </div>
+
+            <div class="fc-grid-headers">
+              <span>OPP L</span><span>OPP D</span><span>OPP U</span><span>OPP R</span>
+              <span>BF L</span><span>BF D</span><span>BF U</span><span>BF R</span>
+            </div>
+            <div class="fc-grid-wrap">
+              <canvas id="chart-grid-canvas" width="640" height="576" aria-label="2021 FNF Charting Checkerboard Grid"></canvas>
+            </div>
+          </div>
+
+          <!-- TAB 2: MODCHART -->
+          <div id="panel-modchart" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title">QUICK MODCHART PRESETS (ADD AT CURRENT STEP)</div>
+              <div class="fc-chip-row" id="mod-preset-row"></div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-header">
+                <span class="fc-card-title">TIMELINE EVENTS (<span id="mod-event-count">0</span>)</span>
+                <button type="button" id="btn-add-blank-mod" class="fc-btn-sm fc-btn-cyan">+ Blank Event</button>
+              </div>
+              <div id="mod-events-list" class="fc-list"></div>
+            </div>
+
+            <div class="fc-card" id="mod-inspector" hidden>
+              <div class="fc-card-header">
+                <span class="fc-card-title">INSPECTOR</span>
+                <button type="button" id="btn-delete-mod" class="fc-btn-sm fc-btn-danger">Remove Event</button>
+              </div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Event Name</span>
+                  <input type="text" id="mod-name">
+                </label>
+                <label class="fc-field">
+                  <span>Target Strums</span>
+                  <select id="mod-target">
+                    <option value="ALL">All Strums</option>
+                    <option value="OPPONENT">Opponent (0-3)</option>
+                    <option value="PLAYER">Player (4-7)</option>
+                    <option value="LANE_0">Opp Left (0)</option>
+                    <option value="LANE_1">Opp Down (1)</option>
+                    <option value="LANE_2">Opp Up (2)</option>
+                    <option value="LANE_3">Opp Right (3)</option>
+                    <option value="LANE_4">BF Left (4)</option>
+                    <option value="LANE_5">BF Down (5)</option>
+                    <option value="LANE_6">BF Up (6)</option>
+                    <option value="LANE_7">BF Right (7)</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>Start Step (Unlimited)</span>
+                  <input type="number" id="mod-start-step" step="any">
+                </label>
+                <label class="fc-field">
+                  <span>End Step (Unlimited)</span>
+                  <input type="number" id="mod-end-step" step="any">
+                </label>
+                <label class="fc-field">
+                  <span>Easing Curve</span>
+                  <select id="mod-easing">
+                    <option value="LINEAR">Linear</option>
+                    <option value="SINE_IN_OUT">SineInOut</option>
+                    <option value="QUAD_OUT">QuadOut</option>
+                    <option value="CUBIC_IN_OUT">CubicInOut</option>
+                    <option value="BACK_OUT">BackOut</option>
+                    <option value="ELASTIC_OUT">ElasticOut</option>
+                    <option value="BOUNCE_OUT">BounceOut</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>Behavior</span>
+                  <select id="mod-behavior">
+                    <option value="KEYFRAME_EASE">Keyframe Ease</option>
+                    <option value="STEP_INSTANT">Step Instant</option>
+                    <option value="ACTIVE_WINDOW">Active Window</option>
+                    <option value="TWEEN_HOLD">Tween &amp; Hold</option>
+                    <option value="PING_PONG">Ping-Pong Pulse</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>Scroll Mode Override</span>
+                  <select id="mod-scroll-mode">
+                    <option value="INHERIT">Inherit Global</option>
+                    <option value="UPSCROLL">Force Upscroll</option>
+                    <option value="DOWNSCROLL">Force Downscroll</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>Middlescroll Override</span>
+                  <select id="mod-middlescroll-mode">
+                    <option value="INHERIT">Inherit Global</option>
+                    <option value="MIDDLESCROLL">Force Middlescroll</option>
+                    <option value="SIDESCROLL">Force Sidescroll</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="fc-mutual-box">
+                <div class="fc-card-header">
+                  <span class="fc-card-title">MUTUAL MODCHART PAD (UNLIMITED XY)</span>
+                  <span id="mutual-pad-readout" class="fc-mono-inline">X: 0 | Y: 0</span>
+                </div>
+                <canvas id="mutual-pad-canvas" width="360" height="165" class="fc-mutual-pad" aria-label="Mutual 2D XY Position Pad"></canvas>
+                <div class="fc-chip-row">
+                  <button type="button" id="btn-mod-mutual-mirror" class="fc-chip">Mutual Mirror: OFF</button>
+                  <button type="button" id="btn-mod-center" class="fc-btn-sm">Center (0,0)</button>
+                  <button type="button" id="btn-mod-swap-sides" class="fc-btn-sm fc-btn-cyan">Swap Sides</button>
+                </div>
+              </div>
+
+              <div class="fc-field">
+                <span>Edit Individual Arrows (Multi-Select 0..7)</span>
+                <div class="fc-chip-row" id="mod-lane-pills"></div>
+              </div>
+
+              <div class="fc-sliders-grid">
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Offset X (Unlimited)</span>
+                    <div class="fc-nudge-group">
+                      <button type="button" class="fc-btn-xs" data-nudge="offsetX" data-delta="-100">-100</button>
+                      <input type="number" id="num-offsetX" step="any" class="fc-num-input" value="0">
+                      <button type="button" class="fc-btn-xs" data-nudge="offsetX" data-delta="100">+100</button>
+                    </div>
+                  </div>
+                  <input type="range" id="mod-offsetX" min="-640" max="640" step="2" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Offset Y (Unlimited)</span>
+                    <div class="fc-nudge-group">
+                      <button type="button" class="fc-btn-xs" data-nudge="offsetY" data-delta="-100">-100</button>
+                      <input type="number" id="num-offsetY" step="any" class="fc-num-input" value="0">
+                      <button type="button" class="fc-btn-xs" data-nudge="offsetY" data-delta="100">+100</button>
+                    </div>
+                  </div>
+                  <input type="range" id="mod-offsetY" min="-640" max="640" step="2" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Angle Deg (Unlimited)</span>
+                    <div class="fc-nudge-group">
+                      <button type="button" class="fc-btn-xs" data-nudge="angleDeg" data-delta="-90">-90</button>
+                      <input type="number" id="num-angleDeg" step="any" class="fc-num-input" value="0">
+                      <button type="button" class="fc-btn-xs" data-nudge="angleDeg" data-delta="90">+90</button>
+                    </div>
+                  </div>
+                  <input type="range" id="mod-angleDeg" min="-720" max="720" step="5" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Wave Amp X</span>
+                    <input type="number" id="num-waveAmpX" step="any" class="fc-num-input" value="0">
+                  </div>
+                  <input type="range" id="mod-waveAmpX" min="0" max="240" step="1" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Wave Amp Y</span>
+                    <input type="number" id="num-waveAmpY" step="any" class="fc-num-input" value="0">
+                  </div>
+                  <input type="range" id="mod-waveAmpY" min="0" max="240" step="1" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Wave Speed</span>
+                    <input type="number" id="num-waveSpeed" step="any" class="fc-num-input" value="1.5">
+                  </div>
+                  <input type="range" id="mod-waveSpeed" min="0.1" max="8.0" step="0.1" value="1.5">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Drunk Amp</span>
+                    <input type="number" id="num-drunkAmp" step="any" class="fc-num-input" value="0">
+                  </div>
+                  <input type="range" id="mod-drunkAmp" min="0" max="240" step="1" value="0">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Scale X</span>
+                    <input type="number" id="num-scaleX" step="any" class="fc-num-input" value="1">
+                  </div>
+                  <input type="range" id="mod-scaleX" min="0.1" max="4.0" step="0.05" value="1">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Scale Y</span>
+                    <input type="number" id="num-scaleY" step="any" class="fc-num-input" value="1">
+                  </div>
+                  <input type="range" id="mod-scaleY" min="0.1" max="4.0" step="0.05" value="1">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Strum Opacity</span>
+                    <input type="number" id="num-alpha" step="any" class="fc-num-input" value="1">
+                  </div>
+                  <input type="range" id="mod-alpha" min="0" max="1" step="0.02" value="1">
+                </div>
+                <div class="fc-slider-field">
+                  <div class="fc-slider-top">
+                    <span>Note Opacity</span>
+                    <input type="number" id="num-noteAlpha" step="any" class="fc-num-input" value="1">
+                  </div>
+                  <input type="range" id="mod-noteAlpha" min="0" max="1" step="0.02" value="1">
+                </div>
+              </div>
+
+              <div class="fc-chip-row">
+                <button type="button" id="btn-mod-notes-vis" class="fc-chip fc-chip-active">Notes Visible: ON</button>
+                <button type="button" id="btn-mod-strums-vis" class="fc-chip fc-chip-active">Strums Visible: ON</button>
+              </div>
+
+              <div class="fc-card" style="padding:8px;margin-top:6px;">
+                <div class="fc-card-header">
+                  <span class="fc-card-title">MODCHART WINDOWS (FLOATING STAGE FRAME)</span>
+                  <button type="button" id="btn-mod-affect-win" class="fc-chip">Affect Window: OFF</button>
+                </div>
+                <div id="mod-win-fields" class="fc-sliders-grid" hidden>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Offset X</span>
+                      <input type="number" id="num-winOffsetX" step="any" class="fc-num-input" value="0">
+                    </div>
+                    <input type="range" id="mod-winOffsetX" min="-640" max="640" step="2" value="0">
+                  </div>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Offset Y</span>
+                      <input type="number" id="num-winOffsetY" step="any" class="fc-num-input" value="0">
+                    </div>
+                    <input type="range" id="mod-winOffsetY" min="-360" max="360" step="2" value="0">
+                  </div>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Width Scale</span>
+                      <input type="number" id="num-winWidthScale" step="any" class="fc-num-input" value="1">
+                    </div>
+                    <input type="range" id="mod-winWidthScale" min="0.2" max="1.6" step="0.02" value="1">
+                  </div>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Height Scale</span>
+                      <input type="number" id="num-winHeightScale" step="any" class="fc-num-input" value="1">
+                    </div>
+                    <input type="range" id="mod-winHeightScale" min="0.2" max="1.6" step="0.02" value="1">
+                  </div>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Angle Deg</span>
+                      <input type="number" id="num-winAngleDeg" step="any" class="fc-num-input" value="0">
+                    </div>
+                    <input type="range" id="mod-winAngleDeg" min="-360" max="360" step="2" value="0">
+                  </div>
+                  <div class="fc-slider-field">
+                    <div class="fc-slider-top">
+                      <span>Win Opacity</span>
+                      <input type="number" id="num-winAlpha" step="any" class="fc-num-input" value="1">
+                    </div>
+                    <input type="range" id="mod-winAlpha" min="0" max="1" step="0.02" value="1">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2B: SONG EVENTS -->
+          <div id="panel-events" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title">QUICK FNF EVENT PRESETS (TRIGGERS AT CURRENT STEP)</div>
+              <div class="fc-chip-row" id="song-event-preset-row"></div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-header">
+                <span class="fc-card-title">CHART EVENTS (<span id="song-event-count">0</span>)</span>
+                <div class="fc-btn-group">
+                  <label class="fc-btn-sm fc-btn-outline" for="input-import-events-json">Import events.json</label>
+                  <input type="file" id="input-import-events-json" accept=".json,application/json,text/plain" hidden>
+                  <button type="button" id="btn-add-blank-event" class="fc-btn-sm fc-btn-cyan">+ New Event</button>
+                </div>
+              </div>
+              <div id="song-events-list" class="fc-list"></div>
+            </div>
+
+            <div class="fc-card" id="song-event-inspector" hidden>
+              <div class="fc-card-header">
+                <span class="fc-card-title">EVENT INSPECTOR</span>
+                <button type="button" id="btn-delete-song-event" class="fc-btn-sm fc-btn-danger">Remove</button>
+              </div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Event Name</span>
+                  <input type="text" id="ev-name">
+                </label>
+                <label class="fc-field">
+                  <span>Value 1</span>
+                  <input type="text" id="ev-val1">
+                </label>
+                <label class="fc-field">
+                  <span>Value 2</span>
+                  <input type="text" id="ev-val2">
+                </label>
+              </div>
+              <div id="ev-hint" class="fc-hint-box" hidden></div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-move-event-playhead" class="fc-btn fc-btn-cyan">Move Event to Playhead</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2C: WINDOWS & WALLPAPER -->
+          <div id="panel-windows" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-header">
+                <span class="fc-card-title">FLOATING STAGE WINDOW</span>
+                <button type="button" id="btn-win-enabled" class="fc-chip">Window Mode: OFF</button>
+              </div>
+              <p class="fc-muted">Put the FNF chart stage inside a resizable, movable window with optional Wallpaper Behind Windows, Move Window &amp; Resize Window events, and Window Modcharts.</p>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-win-add-move" class="fc-btn-sm fc-btn-cyan">+ Move Window Event</button>
+                <button type="button" id="btn-win-add-resize" class="fc-btn-sm fc-btn-magenta">+ Resize Window Event</button>
+                <button type="button" id="btn-win-reset" class="fc-btn-sm fc-btn-outline">Reset Window</button>
+              </div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Window Title</span>
+                  <input type="text" id="input-win-title" value="FunkinChart Window">
+                </label>
+                <div class="fc-chip-row" style="align-self:end;">
+                  <button type="button" id="btn-win-titlebar" class="fc-chip fc-chip-active">Title Bar: ON</button>
+                  <button type="button" id="btn-win-border" class="fc-chip fc-chip-active">Border: ON</button>
+                </div>
+              </div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Window Accent Color</span>
+                  <div class="fc-btn-group">
+                    <input type="color" id="input-win-accent" value="#00E5FF">
+                    <input type="text" id="input-win-accent-hex" value="#00E5FF" maxlength="7">
+                  </div>
+                </label>
+                <label class="fc-field">
+                  <span>Window Backdrop Color</span>
+                  <div class="fc-btn-group">
+                    <input type="color" id="input-win-backdrop" value="#121420">
+                    <input type="text" id="input-win-backdrop-hex" value="#121420" maxlength="7">
+                  </div>
+                </label>
+              </div>
+              <div class="fc-sliders-grid">
+                <label class="fc-slider-field">
+                  <span>Base X Pos: <b id="val-win-x">50%</b></span>
+                  <input type="range" id="win-x" min="0.1" max="0.9" step="0.01" value="0.5">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Base Y Pos: <b id="val-win-y">50%</b></span>
+                  <input type="range" id="win-y" min="0.1" max="0.9" step="0.01" value="0.5">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Width Scale: <b id="val-win-w">82%</b></span>
+                  <input type="range" id="win-w" min="0.25" max="1.15" step="0.01" value="0.82">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Height Scale: <b id="val-win-h">82%</b></span>
+                  <input type="range" id="win-h" min="0.25" max="1.15" step="0.01" value="0.82">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Corner Radius: <b id="val-win-radius">18px</b></span>
+                  <input type="range" id="win-radius" min="0" max="48" step="1" value="18">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Window Angle: <b id="val-win-angle">0 deg</b></span>
+                  <input type="range" id="win-angle" min="-45" max="45" step="1" value="0">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Window Opacity: <b id="val-win-alpha">100%</b></span>
+                  <input type="range" id="win-alpha" min="0.15" max="1.0" step="0.05" value="1">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Backdrop Fill Alpha: <b id="val-win-bd-alpha">78%</b></span>
+                  <input type="range" id="win-bd-alpha" min="0" max="1.0" step="0.02" value="0.78">
+                </label>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">WALLPAPER BEHIND WINDOWS</div>
+              <p class="fc-muted">Choose a built-in wallpaper preset, solid color, or upload your own PNG/JPG wallpaper behind floating windows.</p>
+              <div class="fc-chip-row" id="wallpaper-preset-row">
+                <button type="button" class="fc-chip fc-chip-active" data-wp="TRANSPARENT">Transparent</button>
+                <button type="button" class="fc-chip" data-wp="DARK_GRID">Dark Grid</button>
+                <button type="button" class="fc-chip" data-wp="SYNTHWAVE_SUNSET">Synthwave</button>
+                <button type="button" class="fc-chip" data-wp="MIDNIGHT_NEON">Midnight Neon</button>
+                <button type="button" class="fc-chip" data-wp="CYBER_BLUE">Cyber Blue</button>
+                <button type="button" class="fc-chip" data-wp="SOLID_CUSTOM">Solid Color</button>
+              </div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Custom Wallpaper Color</span>
+                  <div class="fc-btn-group">
+                    <input type="color" id="input-wp-color" value="#14182B">
+                    <input type="text" id="input-wp-hex" value="#14182B" maxlength="7">
+                  </div>
+                </label>
+                <div class="fc-field">
+                  <span>Wallpaper Fit Mode</span>
+                  <div class="fc-chip-row" id="wallpaper-fit-row">
+                    <button type="button" class="fc-chip fc-chip-active" data-wpfit="COVER">Cover</button>
+                    <button type="button" class="fc-chip" data-wpfit="CONTAIN">Contain</button>
+                    <button type="button" class="fc-chip" data-wpfit="TILE">Tile</button>
+                  </div>
+                </div>
+              </div>
+              <div class="fc-btn-row">
+                <label class="fc-btn fc-btn-cyan" for="input-wallpaper-img">Upload Wallpaper Image</label>
+                <input type="file" id="input-wallpaper-img" accept="image/*" hidden>
+                <button type="button" id="btn-clear-wallpaper-img" class="fc-btn fc-btn-danger" hidden>Remove Wallpaper Image</button>
+              </div>
+              <div id="wallpaper-status" class="fc-mono-box">Wallpaper: Transparent (Alpha Preserved)</div>
+              <div class="fc-sliders-grid">
+                <label class="fc-slider-field">
+                  <span>Wallpaper Dim Scrim: <b id="val-wp-dim">0%</b></span>
+                  <input type="range" id="wallpaper-dim" min="0" max="0.85" step="0.05" value="0">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: NOTESKIN -->
+          <div id="panel-noteskin" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title">CUSTOM SKIN PACK COLLECTION (NOTESKIN + SPLASH + RATINGS)</div>
+              <p class="fc-muted">Bundle your active noteskin, splashes, rating popups, and 0-9 score digits into named packs, or apply built-in starter packs in one tap.</p>
+              <div class="fc-btn-group">
+                <input type="text" id="input-pack-name" placeholder="New Skin Pack Name (e.g. Week 7 Glow)">
+                <button type="button" id="btn-save-pack" class="fc-btn fc-btn-cyan">Save Pack</button>
+              </div>
+              <div id="skin-pack-status" class="fc-mono-box">2 starter skin packs available.</div>
+              <div id="skin-pack-list" class="fc-list"></div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">CUSTOM NOTESKIN (SPRITESHEET PNG + SPARROW XML)</div>
+              <p class="fc-muted">Load your NOTE_assets.png spritesheet and Sparrow v2 .xml atlas. Matching frames render on both live preview and transparent exports.</p>
+              <div class="fc-btn-row">
+                <label class="fc-btn fc-btn-cyan" for="input-skin-png">Load Spritesheet .png</label>
+                <input type="file" id="input-skin-png" accept="image/png,image/*" hidden>
+                <label class="fc-btn fc-btn-magenta" for="input-skin-xml">Load Sparrow .xml</label>
+                <input type="file" id="input-skin-xml" accept=".xml,text/xml,application/xml" hidden>
+              </div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-toggle-skin" class="fc-btn fc-btn-outline">Enabled: ON</button>
+                <button type="button" id="btn-clear-skin" class="fc-btn fc-btn-danger">Clear Noteskin</button>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">ENGINE XML TAG MATCHER</div>
+              <div class="fc-chip-row" id="noteskin-preset-chips"></div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">ATLAS STATUS &amp; SLICED PREVIEW</div>
+              <div id="noteskin-status" class="fc-mono-box">No custom noteskin loaded. Using built-in 2021 FNF vector arrows.</div>
+              <canvas id="noteskin-preview-canvas" width="520" height="120" class="fc-skin-preview"></canvas>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">CUSTOM NOTE SPLASH (PNG + SPARROW XML)</div>
+              <p class="fc-muted">Load noteSplashes.png and matching Sparrow .xml for custom hit splashes on preview and transparent video.</p>
+              <div class="fc-btn-row">
+                <label class="fc-btn fc-btn-cyan" for="input-splash-png">Load Splash .png</label>
+                <input type="file" id="input-splash-png" accept="image/png,image/*" hidden>
+                <label class="fc-btn fc-btn-magenta" for="input-splash-xml">Load Splash .xml</label>
+                <input type="file" id="input-splash-xml" accept=".xml,text/xml,application/xml" hidden>
+              </div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-toggle-splash" class="fc-btn fc-btn-outline">Splash Enabled: ON</button>
+                <button type="button" id="btn-clear-splash" class="fc-btn fc-btn-danger">Clear Splash</button>
+              </div>
+              <div id="splash-status" class="fc-mono-box">Using built-in 2021 FNF starburst splashes.</div>
+              <canvas id="splash-preview-canvas" width="520" height="110" class="fc-skin-preview"></canvas>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">HEALTH BAR, ICONS &amp; ICON BOP EDITOR</div>
+              <p class="fc-muted">Load 2-frame or 3-frame PNG strips, Winning/Losing icons, or Alt icons triggered by Change Icon events.</p>
+              <div class="fc-btn-row">
+                <label class="fc-btn-sm fc-btn-magenta" for="input-opp-icon">Opp Main .png</label>
+                <input type="file" id="input-opp-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-opp-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-opp-win-icon">Opp Win .png</label>
+                <input type="file" id="input-opp-win-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-opp-win-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-opp-lose-icon">Opp Lose .png</label>
+                <input type="file" id="input-opp-lose-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-opp-lose-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-opp-alt-icon">Opp Alt .png</label>
+                <input type="file" id="input-opp-alt-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-opp-alt-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+              </div>
+              <div class="fc-btn-row">
+                <label class="fc-btn-sm fc-btn-cyan" for="input-bf-icon">BF Main .png</label>
+                <input type="file" id="input-bf-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-bf-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-bf-win-icon">BF Win .png</label>
+                <input type="file" id="input-bf-win-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-bf-win-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-bf-lose-icon">BF Lose .png</label>
+                <input type="file" id="input-bf-lose-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-bf-lose-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+                <label class="fc-btn-sm fc-btn-outline" for="input-bf-alt-icon">BF Alt .png</label>
+                <input type="file" id="input-bf-alt-icon" accept="image/png,image/*" hidden>
+                <button type="button" id="btn-clear-bf-alt-icon" class="fc-btn-sm fc-btn-danger" hidden>Clear</button>
+              </div>
+              <div id="hud-icon-status" class="fc-mono-box">Icons: Default circles | Score &amp; Time Bar active</div>
+
+              <div class="fc-sliders-grid">
+                <label class="fc-slider-field">
+                  <span>Health Bar Length: <b id="val-bar-length">100%</b></span>
+                  <input type="range" id="hud-bar-length" min="0.35" max="1.85" step="0.05" value="1">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Health Bar Height: <b id="val-bar-height">100%</b></span>
+                  <input type="range" id="hud-bar-height" min="0.5" max="2.2" step="0.05" value="1">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Icon Size: <b id="val-icon-size">100%</b></span>
+                  <input type="range" id="hud-icon-size" min="0.45" max="2.4" step="0.05" value="1">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Icon Bop Strength: <b id="val-bop-strength">16%</b></span>
+                  <input type="range" id="hud-bop-strength" min="0" max="0.7" step="0.02" value="0.16">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Icon Bop Tilt: <b id="val-bop-tilt">8 deg</b></span>
+                  <input type="range" id="hud-bop-tilt" min="0" max="30" step="1" value="8">
+                </label>
+              </div>
+
+              <div class="fc-field">
+                <span>Bop Interval (Beats)</span>
+                <div class="fc-chip-row" id="hud-bop-beats-row">
+                  <button type="button" class="fc-chip fc-chip-active" data-beats="1">Every 1 Beat</button>
+                  <button type="button" class="fc-chip" data-beats="2">Every 2 Beats</button>
+                  <button type="button" class="fc-chip" data-beats="4">Every 4 Beats</button>
+                </div>
+              </div>
+              <div class="fc-field">
+                <span>Icon Bop Curve</span>
+                <div class="fc-chip-row" id="hud-bop-style-row">
+                  <button type="button" class="fc-chip fc-chip-active" data-bopstyle="CLASSIC">Classic</button>
+                  <button type="button" class="fc-chip" data-bopstyle="PSYCH_TILT">Psych Tilt</button>
+                  <button type="button" class="fc-chip" data-bopstyle="SNAP">Snap</button>
+                  <button type="button" class="fc-chip" data-bopstyle="SINE">Sine</button>
+                </div>
+              </div>
+
+              <div class="fc-chip-row" id="hud-palette-chips"></div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Opponent Bar Color</span>
+                  <div class="fc-btn-group">
+                    <input type="color" id="input-opp-bar-color" value="#AF66CE">
+                    <input type="text" id="input-opp-bar-hex" value="#AF66CE" maxlength="7">
+                  </div>
+                </label>
+                <label class="fc-field">
+                  <span>BF Bar Color</span>
+                  <div class="fc-btn-group">
+                    <input type="color" id="input-bf-bar-color" value="#31B0D1">
+                    <input type="text" id="input-bf-bar-hex" value="#31B0D1" maxlength="7">
+                  </div>
+                </label>
+              </div>
+              <label class="fc-field">
+                <span>Custom HUD Label / Watermark (Optional)</span>
+                <input type="text" id="input-hud-title" placeholder="e.g. Psych 0.7 | Hard">
+              </label>
+              <div class="fc-chip-row">
+                <button type="button" id="chip-hud-score" class="fc-chip fc-chip-active">Score &amp; Rating</button>
+                <button type="button" id="chip-hud-timebar" class="fc-chip fc-chip-active">Song Time Bar</button>
+                <button type="button" id="chip-hud-popup" class="fc-chip fc-chip-active">Rating Popup</button>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">CUSTOM RATING PNGs (INCL. MISS) &amp; SCORE DIGIT PNGs (0-9)</div>
+              <p class="fc-muted">Upload individual PNG images for each rating (Sick, Good, Bad, Shit, Miss) and each digit (0-9) for combo and graphical score.</p>
+              <div class="fc-field">
+                <span>Rating &amp; Combo Movement Animation</span>
+                <div class="fc-chip-row" id="rating-anim-row"></div>
+              </div>
+              <div class="fc-rating-png-grid">
+                <div class="fc-slot-pill">
+                  <label class="fc-btn-sm fc-btn-cyan" for="input-rating-png-sick">Sick .png</label>
+                  <input type="file" id="input-rating-png-sick" accept="image/png,image/*" hidden>
+                  <span id="status-rating-png-sick" class="fc-slot-name">Default</span>
+                  <button type="button" id="btn-clear-rating-png-sick" class="fc-btn-xs fc-btn-danger" hidden>x</button>
+                </div>
+                <div class="fc-slot-pill">
+                  <label class="fc-btn-sm fc-btn-cyan" for="input-rating-png-good">Good .png</label>
+                  <input type="file" id="input-rating-png-good" accept="image/png,image/*" hidden>
+                  <span id="status-rating-png-good" class="fc-slot-name">Default</span>
+                  <button type="button" id="btn-clear-rating-png-good" class="fc-btn-xs fc-btn-danger" hidden>x</button>
+                </div>
+                <div class="fc-slot-pill">
+                  <label class="fc-btn-sm fc-btn-cyan" for="input-rating-png-bad">Bad .png</label>
+                  <input type="file" id="input-rating-png-bad" accept="image/png,image/*" hidden>
+                  <span id="status-rating-png-bad" class="fc-slot-name">Default</span>
+                  <button type="button" id="btn-clear-rating-png-bad" class="fc-btn-xs fc-btn-danger" hidden>x</button>
+                </div>
+                <div class="fc-slot-pill">
+                  <label class="fc-btn-sm fc-btn-cyan" for="input-rating-png-shit">Shit .png</label>
+                  <input type="file" id="input-rating-png-shit" accept="image/png,image/*" hidden>
+                  <span id="status-rating-png-shit" class="fc-slot-name">Default</span>
+                  <button type="button" id="btn-clear-rating-png-shit" class="fc-btn-xs fc-btn-danger" hidden>x</button>
+                </div>
+                <div class="fc-slot-pill">
+                  <label class="fc-btn-sm fc-btn-magenta" for="input-rating-png-miss">Miss .png</label>
+                  <input type="file" id="input-rating-png-miss" accept="image/png,image/*" hidden>
+                  <span id="status-rating-png-miss" class="fc-slot-name">Default</span>
+                  <button type="button" id="btn-clear-rating-png-miss" class="fc-btn-xs fc-btn-danger" hidden>x</button>
+                </div>
+              </div>
+
+              <div class="fc-card-header">
+                <span class="fc-card-title">SCORE &amp; COMBO NUMBER PNGs (0-9)</span>
+                <button type="button" id="btn-clear-digits-all" class="fc-btn-xs fc-btn-danger" hidden>Clear Digits</button>
+              </div>
+              <div class="fc-digit-grid" id="score-digits-grid">
+                <label class="fc-digit-btn" id="lbl-digit-0" for="input-digit-png-0">0.png</label>
+                <input type="file" id="input-digit-png-0" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-1" for="input-digit-png-1">1.png</label>
+                <input type="file" id="input-digit-png-1" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-2" for="input-digit-png-2">2.png</label>
+                <input type="file" id="input-digit-png-2" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-3" for="input-digit-png-3">3.png</label>
+                <input type="file" id="input-digit-png-3" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-4" for="input-digit-png-4">4.png</label>
+                <input type="file" id="input-digit-png-4" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-5" for="input-digit-png-5">5.png</label>
+                <input type="file" id="input-digit-png-5" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-6" for="input-digit-png-6">6.png</label>
+                <input type="file" id="input-digit-png-6" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-7" for="input-digit-png-7">7.png</label>
+                <input type="file" id="input-digit-png-7" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-8" for="input-digit-png-8">8.png</label>
+                <input type="file" id="input-digit-png-8" accept="image/png,image/*" hidden>
+                <label class="fc-digit-btn" id="lbl-digit-9" for="input-digit-png-9">9.png</label>
+                <input type="file" id="input-digit-png-9" accept="image/png,image/*" hidden>
+              </div>
+
+              <div class="fc-btn-row">
+                <label class="fc-btn-sm fc-btn-outline" for="input-rating-png">Optional Sheet .png</label>
+                <input type="file" id="input-rating-png" accept="image/png,image/*" hidden>
+                <label class="fc-btn-sm fc-btn-outline" for="input-rating-xml">Optional Sheet .xml</label>
+                <input type="file" id="input-rating-xml" accept=".xml,text/xml,application/xml" hidden>
+                <button type="button" id="btn-toggle-rating" class="fc-btn-sm fc-btn-outline">Custom Rating Enabled: ON</button>
+                <button type="button" id="btn-clear-rating" class="fc-btn-sm fc-btn-danger">Clear All</button>
+              </div>
+              <div id="rating-status" class="fc-mono-box">Using built-in text rating popups.</div>
+              <canvas id="rating-preview-canvas" width="520" height="100" class="fc-skin-preview"></canvas>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">CUSTOM STATS FONT (SCORE, TIME BAR &amp; POPUPS)</div>
+              <p class="fc-muted">Pick a font preset or load a custom .ttf / .otf / .woff font file to style your in-game stats, timer, and rating popups.</p>
+              <div class="fc-chip-row" id="stats-font-preset-row">
+                <button type="button" class="fc-chip fc-chip-active" data-fontpreset="DEFAULT_MONO">FNF Mono</button>
+                <button type="button" class="fc-chip" data-fontpreset="BOLD_SANS">Bold Sans</button>
+                <button type="button" class="fc-chip" data-fontpreset="SERIF_CLASSIC">Classic Serif</button>
+              </div>
+              <div class="fc-btn-row">
+                <label class="fc-btn fc-btn-cyan" for="input-stats-font">Load .ttf / .otf Font</label>
+                <input type="file" id="input-stats-font" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
+                <button type="button" id="btn-reset-stats-font" class="fc-btn fc-btn-outline">Reset Font</button>
+              </div>
+              <div id="stats-font-status" class="fc-mono-box">Font: FNF Mono | Scale: 100% | Color: #FFFFFF</div>
+              <div class="fc-sliders-grid">
+                <label class="fc-slider-field">
+                  <span>Stats Font Size: <b id="val-font-scale">100%</b></span>
+                  <input type="range" id="hud-font-scale" min="0.65" max="1.85" step="0.05" value="1">
+                </label>
+              </div>
+              <div class="fc-field">
+                <span>Stats Text Color</span>
+                <div class="fc-swatch-row">
+                  <div id="stats-font-swatches" class="fc-swatch-row"></div>
+                  <input type="color" id="input-font-color" value="#FFFFFF">
+                  <input type="text" id="input-font-color-hex" value="#FFFFFF" maxlength="7" style="width:92px;">
+                </div>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">HEALTH DRAIN EDITOR</div>
+              <p class="fc-muted">Customize health gain per hit, opponent hit drain, drain floor, miss penalty, or disable drain completely for training.</p>
+              <div class="fc-chip-row">
+                <button type="button" id="chip-drain-enabled" class="fc-chip fc-chip-active">Health Drain: ON</button>
+                <button type="button" id="chip-opp-drain-enabled" class="fc-chip fc-chip-active">Opponent Drain: ON</button>
+              </div>
+              <div class="fc-chip-row" id="drain-preset-row">
+                <button type="button" class="fc-chip fc-chip-active" data-drainpreset="STANDARD">Standard FNF</button>
+                <button type="button" class="fc-chip" data-drainpreset="HARD_DRAIN">Hard Drain</button>
+                <button type="button" class="fc-chip" data-drainpreset="FAIR_TRADE">Fair Trade</button>
+                <button type="button" class="fc-chip" data-drainpreset="TRAINING_NO_DRAIN">No Drain</button>
+              </div>
+              <div class="fc-sliders-grid">
+                <label class="fc-slider-field">
+                  <span>Starting Health: <b id="val-drain-start">50%</b></span>
+                  <input type="range" id="drain-start-hp" min="0.1" max="1.9" step="0.05" value="1">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Player Gain / Hit: <b id="val-drain-gain">+4.5%</b></span>
+                  <input type="range" id="drain-player-gain" min="0" max="0.25" step="0.005" value="0.045">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Hold Sustain Bonus: <b id="val-drain-hold">+4.0%</b></span>
+                  <input type="range" id="drain-hold-gain" min="0" max="0.2" step="0.005" value="0.04">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Opponent Drain / Hit: <b id="val-drain-opp-hit">-1.5%</b></span>
+                  <input type="range" id="drain-opp-hit" min="0" max="0.2" step="0.005" value="0.015">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Opponent Drain / Hold: <b id="val-drain-opp-hold">-0.8%</b></span>
+                  <input type="range" id="drain-opp-hold" min="0" max="0.15" step="0.004" value="0.008">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Opponent Drain Floor: <b id="val-drain-opp-floor">15% HP</b></span>
+                  <input type="range" id="drain-opp-floor" min="0.05" max="1.0" step="0.05" value="0.3">
+                </label>
+                <label class="fc-slider-field">
+                  <span>Miss / Hurt Penalty: <b id="val-drain-miss">-28%</b></span>
+                  <input type="range" id="drain-miss-penalty" min="0" max="0.7" step="0.02" value="0.28">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: SECTION -->
+          <div id="panel-section" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title" id="sec-panel-title">SECTION 0 PROPERTIES</div>
+              <div class="fc-chip-row">
+                <button type="button" id="btn-sec-musthit" class="fc-chip">Must Hit Section (BF Camera)</button>
+                <button type="button" id="btn-sec-altanim" class="fc-chip">Alt Animation</button>
+                <button type="button" id="btn-sec-changebpm" class="fc-chip">Change BPM</button>
+              </div>
+              <div class="fc-form-grid" id="sec-bpm-row" hidden>
+                <label class="fc-field">
+                  <span>Section BPM</span>
+                  <input type="number" id="input-sec-bpm" min="20" max="600" step="1" value="120">
+                </label>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">SECTION TOOLS</div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-copy-prev-sec" class="fc-btn fc-btn-outline">Copy Previous Section</button>
+                <button type="button" id="btn-swap-sides" class="fc-btn fc-btn-outline">Swap Opp / BF Sides</button>
+                <button type="button" id="btn-clear-sec" class="fc-btn fc-btn-danger">Clear Section Notes</button>
+              </div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-add-sec" class="fc-btn fc-btn-cyan">+ Append Section</button>
+                <button type="button" id="btn-del-sec" class="fc-btn fc-btn-danger">Delete Current Section</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: SONG -->
+          <div id="panel-song" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title">DETECTED ENGINE &amp; DIFFICULTY</div>
+              <div id="song-engine-banner" class="fc-mono-box">Engine: Psych Engine | Difficulty: hard</div>
+              <div id="vslice-diff-row" class="fc-chip-row" hidden></div>
+              <div class="fc-btn-row">
+                <label class="fc-btn fc-btn-outline" for="input-vslice-meta">Load V-Slice -metadata.json</label>
+                <input type="file" id="input-vslice-meta" accept=".json,application/json" hidden>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">SONG METADATA</div>
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Song Name</span>
+                  <input type="text" id="input-song-name" value="Fresh Beat">
+                </label>
+                <label class="fc-field">
+                  <span>Base BPM</span>
+                  <input type="number" id="input-song-bpm" min="20" max="600" step="1" value="120">
+                </label>
+                <label class="fc-field">
+                  <span>Scroll Speed</span>
+                  <input type="number" id="input-song-speed" min="0.2" max="10" step="0.1" value="2.4">
+                </label>
+                <label class="fc-field">
+                  <span>Player 1 (BF)</span>
+                  <input type="text" id="input-song-p1" value="bf">
+                </label>
+                <label class="fc-field">
+                  <span>Player 2 (Opp)</span>
+                  <input type="text" id="input-song-p2" value="dad">
+                </label>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">AUDIO SYNC &amp; METRONOME</div>
+              <div class="fc-chip-row">
+                <button type="button" id="btn-toggle-metronome" class="fc-chip fc-chip-active">Beat Click: ON</button>
+                <label class="fc-btn fc-btn-cyan" for="input-import-audio">Import Inst / Audio</label>
+                <input type="file" id="input-import-audio" accept="audio/*" hidden>
+                <button type="button" id="btn-clear-audio" class="fc-btn fc-btn-outline" hidden>Clear Audio</button>
+              </div>
+              <div id="audio-file-label" class="fc-muted">No audio loaded. Playback uses internal Web Audio metronome timer.</div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">STARTER FNF BUNDLES</div>
+              <div class="fc-btn-row" id="starter-bundles-row"></div>
+            </div>
+          </div>
+
+          <!-- TAB 6: EXPORT -->
+          <div id="panel-export" class="fc-panel">
+            <div class="fc-card">
+              <div class="fc-card-title">VIDEO EXPORT &amp; DOWNLOAD</div>
+              <div class="fc-chip-row" id="export-format-chips">
+                <button type="button" class="fc-chip fc-chip-active" data-format="WEBM_ALPHA">WebM Alpha</button>
+                <button type="button" class="fc-chip" data-format="MOV_ALPHA">MOV Alpha</button>
+                <button type="button" class="fc-chip" data-format="GIF_ALPHA">GIF Alpha</button>
+                <button type="button" class="fc-chip" data-format="WEBP_ALPHA">WebP Alpha</button>
+                <button type="button" class="fc-chip" data-format="MP4">MP4 Video</button>
+                <button type="button" class="fc-chip" data-format="PNG_ZIP">PNG Sequence ZIP</button>
+                <button type="button" class="fc-chip" data-format="BOTH">Both WebM + PNG ZIP</button>
+              </div>
+              <div id="export-format-note" class="fc-muted" style="margin-bottom:8px;">VP8 WebM with embedded alpha channel for transparent overlays.</div>
+
+              <div id="mp4-bg-screen-box" class="fc-card" style="padding:8px;margin-bottom:8px;" hidden>
+                <div class="fc-card-title">MP4 CHROMA / SCREEN BACKGROUND (MP4 ONLY)</div>
+                <div class="fc-chip-row" id="mp4-bg-chips">
+                  <button type="button" class="fc-chip fc-chip-active" data-mp4bg="BLACK">Black (#000000)</button>
+                  <button type="button" class="fc-chip" data-mp4bg="GREEN_SCREEN">Green Screen (#00FF00)</button>
+                  <button type="button" class="fc-chip" data-mp4bg="BLUE_SCREEN">Blue Screen (#0000FF)</button>
+                  <button type="button" class="fc-chip" data-mp4bg="CUSTOM">Custom Color</button>
+                </div>
+                <div id="mp4-bg-custom-row" class="fc-btn-group" style="margin-top:4px;" hidden>
+                  <input type="color" id="input-mp4-bg-color" value="#00FF00">
+                  <input type="text" id="input-mp4-bg-hex" value="#00FF00" maxlength="7" style="width:96px;">
+                </div>
+                <div id="mp4-bg-note" class="fc-muted">Only applied when exporting standard MP4. Alpha formats always remain transparent.</div>
+              </div>
+
+              <div class="fc-form-grid">
+                <label class="fc-field">
+                  <span>Resolution</span>
+                  <select id="export-resolution">
+                    <option value="1280x720">1280 x 720 (720p)</option>
+                    <option value="1920x1080">1920 x 1080 (1080p)</option>
+                    <option value="1280x480">1280 x 480 (Strum Crop)</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>FPS</span>
+                  <select id="export-fps">
+                    <option value="24">24 FPS</option>
+                    <option value="30" selected>30 FPS</option>
+                    <option value="60">60 FPS</option>
+                  </select>
+                </label>
+                <label class="fc-field">
+                  <span>Range</span>
+                  <select id="export-range">
+                    <option value="FULL">Full Song</option>
+                    <option value="SECTION">Current Section</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="fc-chip-row">
+                <button type="button" id="chip-exp-opp" class="fc-chip fc-chip-active">Show Opponent</button>
+                <button type="button" id="chip-exp-bf" class="fc-chip fc-chip-active">Show Player</button>
+                <button type="button" id="chip-exp-down" class="fc-chip">Downscroll</button>
+                <button type="button" id="chip-exp-middle" class="fc-chip">Middlescroll</button>
+                <button type="button" id="chip-exp-health" class="fc-chip fc-chip-active-magenta">Show Health Bar</button>
+                <button type="button" id="chip-exp-splash" class="fc-chip fc-chip-active">Note Splashes</button>
+              </div>
+
+              <div class="fc-btn-row">
+                <button type="button" id="btn-download-video" class="fc-btn fc-btn-magenta fc-btn-lg">Download WebM Alpha</button>
+                <button type="button" id="btn-cancel-export" class="fc-btn fc-btn-danger" hidden>Cancel</button>
+              </div>
+              <div id="export-progress-box" class="fc-progress-box" hidden>
+                <div class="fc-progress-track"><div id="export-progress-fill" class="fc-progress-fill"></div></div>
+                <div id="export-progress-label" class="fc-mono-box">Preparing transparent frames...</div>
+              </div>
+            </div>
+
+            <div class="fc-card">
+              <div class="fc-card-title">MULTI-ENGINE CHART &amp; LUA EXPORT</div>
+              <div class="fc-chip-row" id="export-engine-chips"></div>
+              <div class="fc-btn-row">
+                <button type="button" id="btn-export-chart-json" class="fc-btn fc-btn-cyan">Download Chart .json</button>
+                <button type="button" id="btn-export-events-json" class="fc-btn fc-btn-outline">Download events.json</button>
+                <button type="button" id="btn-export-vslice-meta" class="fc-btn fc-btn-outline" hidden>Download -metadata.json</button>
+                <button type="button" id="btn-export-lua" class="fc-btn fc-btn-outline">Download .lua Modchart</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- v0.10 Changelog Modal -->
+    <div id="modal-changelog" class="fc-modal-backdrop" hidden>
+      <div class="fc-modal-card" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+        <div class="fc-modal-header">
+          <div class="fc-modal-title" id="changelog-title">WHAT'S NEW IN FUNKINCHART v0.10</div>
+          <button type="button" id="btn-close-changelog" class="fc-btn-sm">Close</button>
+        </div>
+        <div class="fc-changelog-list">
+          <div class="fc-changelog-item">
+            <strong>Health Drain Editor</strong>
+            <span>Customize HP gain per hit, sustain gain, opponent hit/hold drain, drain floor, starting HP, or disable drain completely.</span>
+          </div>
+          <div class="fc-changelog-item">
+            <strong>Secret Access Code Sign Up &amp; Save</strong>
+            <span>Create or log in with a private FC-XXXX-XXXX-XXXX access code to save and restore your charts—no email or password needed. Never share your code.</span>
+          </div>
+          <div class="fc-changelog-item">
+            <strong>Custom Stats Font Styling</strong>
+            <span>Pick built-in presets or load a .ttf/.otf font file with custom size scale and text color across Time Bar, Score, and Rating Popups.</span>
+          </div>
+          <div class="fc-changelog-item">
+            <strong>Custom Skin Pack Collection</strong>
+            <span>Save, browse, apply, and delete complete bundles of noteskin, note splash, rating popups, and 0-9 digits in one tap.</span>
+          </div>
+          <div class="fc-changelog-item">
+            <strong>Startup Changelog Notice</strong>
+            <span>Opens automatically on v0.10 launch until dismissed, and stays accessible anytime from the v0.10 button.</span>
+          </div>
+        </div>
+        <div class="fc-btn-row" style="justify-content: flex-end;">
+          <button type="button" id="btn-dismiss-changelog" class="fc-btn fc-btn-magenta">Got It, Don't Show Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secret Access Code Account Modal -->
+    <div id="modal-account" class="fc-modal-backdrop" hidden>
+      <div class="fc-modal-card" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+        <div class="fc-modal-header">
+          <div class="fc-modal-title" id="account-modal-title">SECRET ACCESS CODE ACCOUNT</div>
+          <button type="button" id="btn-close-account" class="fc-btn-sm">Close</button>
+        </div>
+        <div class="fc-modal-warning">
+          <strong>DO NOT SHARE THIS CODE</strong>
+          <span>No email or password is required. Anyone with your secret access code can overwrite or load your saved workspace data. Store it somewhere private.</span>
+        </div>
+        <div class="fc-field">
+          <span>Active Secret Code</span>
+          <div class="fc-code-box">
+            <span id="active-code-display">Not signed in yet</span>
+            <button type="button" id="btn-copy-code" class="fc-btn-sm fc-btn-outline" hidden>Copy</button>
+          </div>
+        </div>
+        <div class="fc-btn-row">
+          <button type="button" id="btn-signup-code" class="fc-btn fc-btn-magenta">Sign Up: Generate Random Code</button>
+          <button type="button" id="btn-save-cloud" class="fc-btn fc-btn-cyan" hidden>Save Current Data Now</button>
+        </div>
+        <div class="fc-card" style="padding:10px;">
+          <div class="fc-card-title">LOG IN WITH CODE (OPTIONAL)</div>
+          <div class="fc-btn-group">
+            <input type="text" id="input-login-code" placeholder="FC-XXXX-XXXX-XXXX">
+            <button type="button" id="btn-login-code" class="fc-btn fc-btn-outline">Log In with Code</button>
+          </div>
+        </div>
+        <div id="account-cooldown-note" class="fc-hint-box">Random code cooldown: Ready to generate.</div>
+        <div id="account-status-box" class="fc-mono-box">Guest Mode active. Sign up or log in with a code anytime—or keep editing as a guest.</div>
+        <div class="fc-btn-row" style="justify-content: flex-end;">
+          <button type="button" id="btn-continue-guest" class="fc-btn fc-btn-outline">Continue as Guest</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-bar" class="fc-toast" hidden></div>
+  </div>
+
+  <script defer src="js/samples.js"></script>
+  <script defer src="js/codecs.js"></script>
+  <script defer src="js/modchart.js"></script>
+  <script defer src="js/noteskin.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/exporter.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
